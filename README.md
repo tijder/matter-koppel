@@ -169,3 +169,11 @@ the pairing succeeded, and the screen says so.
 those of `flutter_localizations` and leave every non-English locale without one. `main.dart`
 adds `GlobalMaterialLocalizations.delegates` from `material_ui`; a widget test in Dutch
 guards it.
+
+## Licence
+
+GPL-3.0-or-later, see [LICENSE](LICENSE). Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+`lib/src/proxy/` is a Dart port of the `matter-ble-proxy` client from
+[matter-js/matterjs-server](https://github.com/matter-js/matterjs-server/tree/main/python_ble_proxy),
+which is licensed under Apache-2.0.
