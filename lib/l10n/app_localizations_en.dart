@@ -113,6 +113,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'The server has no Thread dataset. A Thread device cannot join the network without it; set it in the settings.';
 
   @override
+  String warningIdentityMismatch(String device, String advertised, String expected) {
+    return '$device answers to this code but advertises vendor:product $advertised, where the code names $expected. The server ignores it and keeps searching.';
+  }
+
+  @override
+  String get identityMismatchHint =>
+      'Cancel and enter the 11-digit code of the device instead: it names no vendor or product.';
+
+  @override
   String get serverUrl => 'Matter server address';
 
   @override

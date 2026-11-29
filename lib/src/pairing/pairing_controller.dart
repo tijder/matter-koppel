@@ -6,10 +6,12 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../auth/auth_controller.dart';
 import '../proxy/ble_backend.dart';
 import '../proxy/ble_proxy.dart';
+import '../proxy/protocol.dart';
 import '../proxy/universal_ble_backend.dart';
 import '../server/connection.dart';
 import '../server/matter_client.dart';
 import '../settings.dart';
+import 'onboarding.dart';
 
 export '../server/connection.dart' show ChannelOpener, channelOpenerProvider;
 
@@ -52,6 +54,7 @@ class PairingState {
     this.nodeId,
     this.confirmedAfterError = false,
     this.threadDatasetMissing = false,
+    this.identityMismatch,
     this.log = const [],
   });
 
@@ -66,6 +69,10 @@ class PairingState {
   /// The server answered with an error, yet the node turned out to be added.
   final bool confirmedAfterError;
   final bool threadDatasetMissing;
+
+  /// The device the code points at advertises another vendor or product than
+  /// the code names; the server ignores it and keeps searching.
+  final IdentityMismatch? identityMismatch;
   final List<String> log;
 
   PairingState copyWith({
@@ -76,6 +83,7 @@ class PairingState {
     String? nodeId,
     bool? confirmedAfterError,
     bool? threadDatasetMissing,
+    IdentityMismatch? identityMismatch,
     List<String>? log,
   }) => PairingState(
     phase: phase ?? this.phase,
@@ -85,6 +93,7 @@ class PairingState {
     nodeId: nodeId ?? this.nodeId,
     confirmedAfterError: confirmedAfterError ?? this.confirmedAfterError,
     threadDatasetMissing: threadDatasetMissing ?? this.threadDatasetMissing,
+    identityMismatch: identityMismatch ?? this.identityMismatch,
     log: log ?? this.log,
   );
 }
@@ -134,6 +143,7 @@ class PairingController extends Notifier<PairingState> {
     try {
       final code = normalizePairingCode(rawCode);
       if (code == null) throw _Failed(PairingFailure.invalidCode);
+      final payload = parseOnboardingCode(code);
       final base = ref.read(settingsProvider).serverUri;
       if (base == null) throw _Failed(PairingFailure.noServer);
       final backend = ref.read(bleBackendProvider);
@@ -172,6 +182,9 @@ class PairingController extends Notifier<PairingState> {
           await open(bleProxyUri(base)),
           backend,
           onActivity: (activity, detail) => _onActivity(run, activity, detail),
+          onDiscovered: payload == null
+              ? null
+              : (advertisement) => _checkIdentity(run, payload, advertisement),
           onLog: _log,
         );
         await proxy.start();
@@ -225,6 +238,7 @@ class PairingController extends Notifier<PairingState> {
           failure: failure,
           failureDetail: _cancelled ? null : failed.detail,
           threadDatasetMissing: state.threadDatasetMissing,
+          identityMismatch: state.identityMismatch,
           log: state.log,
         );
       }
@@ -264,6 +278,25 @@ class PairingController extends Notifier<PairingState> {
       case ProxyActivity.disconnected:
         _log('Disconnected from $detail');
     }
+  }
+
+  /// The server does not say why it passes a device over, so look ourselves.
+  void _checkIdentity(int run, OnboardingPayload payload, BleAdvertisement advertisement) {
+    if (run != _run || state.phase != PairingPhase.running) return;
+    final data = advertisement.serviceData.entries
+        .where((entry) => normalizeUuid(entry.key) == 'fff6')
+        .firstOrNull
+        ?.value;
+    final matter = data == null ? null : parseMatterAdvertisement(data);
+    if (matter == null) return;
+    final mismatch = identityMismatch(payload, matter, advertisement.name ?? advertisement.address);
+    if (mismatch == null) return;
+    _log(
+      '${mismatch.device} advertises vendor:product ${mismatch.advertised} '
+      '(product ${matter.productId ?? '?'}), the code names ${mismatch.expected} '
+      '(product ${payload.productId ?? '?'}); the server passes it over',
+    );
+    state = state.copyWith(identityMismatch: mismatch);
   }
 
   /// Steps only move forward: the server scans again after it has connected.

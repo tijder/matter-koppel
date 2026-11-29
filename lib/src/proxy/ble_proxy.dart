@@ -39,11 +39,14 @@ class _Connection {
 /// arrival order, because BTP segments written to a peripheral must not overtake
 /// each other.
 class BleProxy {
-  BleProxy(this._channel, this._backend, {this.onActivity, this.onLog});
+  BleProxy(this._channel, this._backend, {this.onActivity, this.onDiscovered, this.onLog});
 
   final StreamChannel<dynamic> _channel;
   final BleBackend _backend;
   final void Function(ProxyActivity activity, String detail)? onActivity;
+
+  /// Each forwarded device once per scan, with what it advertises.
+  final void Function(BleAdvertisement advertisement)? onDiscovered;
   final void Function(String line)? onLog;
 
   final Map<int, _Connection> _connections = {};
@@ -228,6 +231,7 @@ class BleProxy {
           ProxyActivity.deviceDiscovered,
           '${advertisement.name ?? advertisement.address} (rssi ${advertisement.rssi ?? '?'})',
         );
+        onDiscovered?.call(advertisement);
       }
       _sendEvent('device_discovered', {
         'address': advertisement.address,

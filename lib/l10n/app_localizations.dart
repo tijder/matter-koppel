@@ -285,6 +285,18 @@ abstract class AppLocalizations {
   /// **'The server has no Thread dataset. A Thread device cannot join the network without it; set it in the settings.'**
   String get warningNoThreadDataset;
 
+  /// No description provided for @warningIdentityMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'{device} answers to this code but advertises vendor:product {advertised}, where the code names {expected}. The server ignores it and keeps searching.'**
+  String warningIdentityMismatch(String device, String advertised, String expected);
+
+  /// No description provided for @identityMismatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel and enter the 11-digit code of the device instead: it names no vendor or product.'**
+  String get identityMismatchHint;
+
   /// No description provided for @serverUrl.
   ///
   /// In en, this message translates to:

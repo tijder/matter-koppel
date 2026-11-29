@@ -104,6 +104,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     color: Theme.of(context).colorScheme.tertiaryContainer,
                     onColor: Theme.of(context).colorScheme.onTertiaryContainer,
                   ),
+                if (pairing.identityMismatch case final mismatch?)
+                  _Notice(
+                    icon: Icons.warning_amber_outlined,
+                    text: l10n.warningIdentityMismatch(
+                      mismatch.device,
+                      mismatch.advertised,
+                      mismatch.expected,
+                    ),
+                    detail: l10n.identityMismatchHint,
+                    color: Theme.of(context).colorScheme.tertiaryContainer,
+                    onColor: Theme.of(context).colorScheme.onTertiaryContainer,
+                  ),
                 if (pairing.phase == PairingPhase.failure)
                   _Notice(
                     icon: Icons.error_outline,

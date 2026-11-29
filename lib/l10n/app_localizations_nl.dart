@@ -113,6 +113,15 @@ class AppLocalizationsNl extends AppLocalizations {
       'De server heeft geen Thread-dataset. Een Thread-apparaat kan zonder niet op het netwerk; stel hem in bij de instellingen.';
 
   @override
+  String warningIdentityMismatch(String device, String advertised, String expected) {
+    return '$device hoort bij deze code, maar meldt zich als fabrikant:product $advertised, terwijl de code $expected noemt. De server slaat het over en zoekt door.';
+  }
+
+  @override
+  String get identityMismatchHint =>
+      'Annuleer en vul de 11-cijferige code van het apparaat in: daar staat geen fabrikant of product in.';
+
+  @override
   String get serverUrl => 'Adres van de Matter-server';
 
   @override

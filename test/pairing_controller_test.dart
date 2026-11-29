@@ -96,6 +96,7 @@ void main() {
     backend.onAdvertisement!(matterAdvertisement());
     await pump();
     expect(state().step, PairingStep.deviceFound);
+    expect(state().identityMismatch, isNull);
     ble.send({
       'id': 2,
       'command': 'connect',
@@ -120,6 +121,41 @@ void main() {
     expect(backend.disconnected, ['aa:bb:cc:dd:ee:ff']);
     // The screen was kept on for the run only.
     expect(awake, [true, false]);
+  });
+
+  test('a device that advertises another product than the code names is pointed out', () async {
+    await setUpContainer();
+    // The long manual code names vendor 0xFFF1, product 0x8000; the device says 0x8001.
+    final run = container.read(pairingProvider.notifier).start('749701123365521327680');
+    final request = await untilCommissioning(_serverInfo);
+    ble.send({
+      'id': 1,
+      'command': 'start_scan',
+      'args': {
+        'service_uuids': ['fff6'],
+        'allow_duplicates': false,
+      },
+    });
+    await pump();
+    backend.onAdvertisement!(matterAdvertisement());
+    await pump();
+
+    final mismatch = state().identityMismatch!;
+    expect(mismatch.device, 'MATTER-3840');
+    expect(mismatch.advertised, 'FFF1:8001');
+    expect(mismatch.expected, 'FFF1:8000');
+    expect(state().phase, PairingPhase.running);
+    expect(state().log.last, contains('the server passes it over'));
+
+    // The explanation outlives the server's own, vaguer error.
+    commands.send({
+      'message_id': request['message_id'],
+      'error_code': 2,
+      'details': 'No commissionable device was discovered',
+    });
+    await run;
+    expect(state().phase, PairingPhase.failure);
+    expect(state().identityMismatch, isNotNull);
   });
 
   test('an error answer after the device was added still counts as paired', () async {
