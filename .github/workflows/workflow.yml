@@ -7,6 +7,8 @@ on:
   pull_request:
     branches: [ "main" ]
     paths-ignore: [ "**.md", "doc/**", "LICENSE" ]
+  # By hand: a push that only touches documentation starts no run.
+  workflow_dispatch:
 
 # A new push to the same PR makes the previous run redundant; on main every run finishes,
 # because release.yml checks whether the commit was green.
