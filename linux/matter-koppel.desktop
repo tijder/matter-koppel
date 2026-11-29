@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Matter Koppel
+Comment=Commission Matter devices through a matter.js server
+Comment[nl]=Matter-apparaten koppelen via een matter.js-server
+Exec=matter_koppel
+Icon=matter-koppel
+Categories=Utility;
+StartupWMClass=nl.g4d.matter_koppel
+Terminal=false
